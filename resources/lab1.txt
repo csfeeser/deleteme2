@@ -1,0 +1,114 @@
+install claude code cli
+
+    `student@bchd:~$` `curl -fsSL https://claude.ai/install.sh | bash`
+
+confirm it installed successfully
+
+claude --version
+
+create a new folder and move into it
+
+mkdir ~/test && cd ~/test
+
+start claude.
+
+you'll get a display like this
+
+
+ Let's get started.
+
+ Choose the text style that looks best with your terminal
+ To change this later, run /theme
+
+   1. Auto (match terminal)
+ ❯ 2. Dark mode ✔
+   3. Light mode
+   4. Dark mode (colorblind-friendly)
+   5. Light mode (colorblind-friendly)
+   6. Dark mode (ANSI colors only)
+   7. Light mode (ANSI colors only)
+
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+  1  function greet() {
+  2 -  console.log("Hello, World!");                                                                                                                                                                                                                               
+  2 +  console.log("Hello, Claude!");                                                                                                                                                                                                                              
+  3  }
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+  Syntax theme: Monokai Extended (ctrl+t to disable)
+
+select whichever theme you like, but dark mode is ALWAYS best :) select your theme with arrow keys and press enter
+
+you'll now see this
+
+ Claude Code can be used with your Claude subscription or billed based on API usage through your Console account.
+
+ Select login method:
+
+ ❯ 1. Claude account with subscription · Pro, Max, Team, or Enterprise
+   2. Anthropic Console account · API usage billing
+   3. 3rd-party platform · Amazon Bedrock, Microsoft Foundry, or Vertex AI
+
+the easiest method is to go with option one, which allows you to authenticate through your browser to your claude account. select 1 with arrow keys and press enter
+
+copy the URL that displays and paste it into your browser. you'll be guided through the connection process; select your claude account and select `authorize`
+
+you'll then be given a screen that contains your authentication code. copy it, return to your command line, and paste it where it says `Paste code here if prompted >`
+
+
+It should display 
+
+ Logged in as csfeeser@alta3.com
+ Login successful. Press Enter to continue…
+
+If not, try again and confirm that you copied the authentication code correctly or if you selected the correct account. when you do get the above output press enter
+
+
+You'll get this output with Claude covering its butt and getting you to agree to the security notes. Press `enter`.
+
+ Security notes:
+
+ 1. Claude can make mistakes.
+    You're responsible for Claude's actions and should always
+    review them, especially when running code.
+
+ 2. Due to prompt injection risks, only use it with code you trust
+    Learn more: https://code.claude.com/docs/en/security
+
+ Press Enter to continue…
+
+
+you'll get this display asking if your current directory is trusted. this is important to ask because XYZ. since this is a brand new empty directory, select option 1. Yes and press enter
+
+ Accessing workspace:
+
+ /home/student/test
+
+ Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this folder first.
+
+ Claude Code'll be able to read, edit, and execute files here.
+
+ Security guide
+
+ ❯ 1. Yes, I trust this folder
+   2. No, exit
+
+ Enter to confirm · Esc to cancel
+
+Claude Code should now be installed and functional! Enter the following prompt and press enter:
+
+`write a hello world python script to my current directory. Name it hello.py`
+
+ > When asked "Do you want to create hello.py (or something similar) select `1. Yes` and allow it to proceed.
+
+when finished, type `/exit` to return exit claude and return to your command line.
+
+display the python script that was just created. Despite it being incredibly basic, we can now prove that claude is capable of generating code and writing it to our current directory.
+
+cat hello.py
+
+we don't need this folder anymore, so move up one directory and delete it before continuing with this course.
+
+cd .. && rm -rf test/
+
+
+
