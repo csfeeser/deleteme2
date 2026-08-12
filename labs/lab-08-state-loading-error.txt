@@ -1,0 +1,216 @@
+# Lab 08: State, Loading, and Error Handling
+
+## Lab Objective
+
+**Add loading states, error states, and empty states to frontend components; understand why these "polish" details separate professional apps from "it works on my machine."**
+
+The components from Lab 07 work in the happy path (data loads successfully). But what happens when the network is slow, the API fails, or the data is empty? Professional applications handle all three states gracefully. This lab teaches you to add visual feedback for loading, error, and empty conditions.
+
+Note: ServiceDashboard's own Lab 07 prompt already asked for basic loading and error state, and ServiceList already shows a message when the list is empty — so those three states technically already exist. This lab isn't starting from zero; it's hardening what's there (a retry button, a better empty-state message, a real spinner component) rather than building loading/error/empty from scratch. Expect some steps below to be "confirm this already works" rather than "build this."
+
+After this lab, you will be able to:
+
+- Implement loading states (spinners, "Loading..." messages)
+- Implement error states (error messages, retry buttons)
+- Implement empty states (user-friendly "No results" messages)
+- Test all three states manually in the browser
+- Understand why these states matter more than you think
+
+## Prerequisites
+
+Before starting this lab, make sure you have:
+- Labs 01-07 (backend complete, frontend components built)
+- Understanding of React conditional rendering
+- Frontend dev server running
+
+## Procedure
+
+1. **Change to the project directory.** We're in the myopsdeck folder. The rest of this lab assumes both the backend and frontend dev servers are running — if you closed those terminals since Lab 07, start them again now.
+
+    `student@bchd:~$` `cd myopsdeck`
+
+0. **Start the backend in a new terminal, if it isn't already running.**
+
+    `student@bchd:~/myopsdeck$` `npm run dev`
+
+   > Expected output:
+
+   ```
+   Server running on http://localhost:3000
+   ```
+
+   Leave this terminal open for the rest of the lab.
+
+0. **Start the frontend in another new terminal, if it isn't already running.**
+
+    `student@bchd:~/myopsdeck$` `npm run dev:frontend`
+
+   > Expected output includes a line like:
+
+   ```
+   ➜  Local:   http://localhost:3001/
+   ```
+
+   Leave this terminal open too. Open http://localhost:3001 in your browser and confirm the dashboard loads before continuing.
+
+0. **Start Claude Code.** We're hardening the error, empty, and loading states ServiceDashboard already has from Lab 07.
+
+    `student@bchd:~/myopsdeck$` `claude`
+
+0. **Add a retry button to the existing error state.** ServiceDashboard already tracks `error`/`setError` and renders `{error ? <p>Error: {error}</p> : null}` — that's also from Lab 07's original component prompt. What's missing is a way to recover from the error without a full page refresh.
+
+   Paste this prompt:
+
+   ```
+   In src/components/ServiceDashboard.tsx, the error state already exists:
+   {error ? <p>Error: {error}</p> : null}
+
+   Add a Retry button next to the error message that re-runs fetchServices()
+   when clicked. fetchServices is already defined in this file as a function —
+   reuse it directly, don't duplicate its logic.
+
+   Update the error render block to:
+   {error ? (
+     <div>
+       <p>Error: {error}</p>
+       <button onClick={fetchServices}>Retry</button>
+     </div>
+   ) : null}
+
+   Don't change the loading state, the services list, SearchBar, or ServiceForm.
+   ```
+
+0. **Accept the retry button implementation.** Claude adds the button and wires it to the existing fetch function.
+
+   Accept the changes.
+
+0. **Test the error state by breaking the API URL.** The only way to actually see the error message and Retry button is to make a request fail on purpose, check what they look like, then put things back.
+
+   1. Open src/components/ServiceDashboard.tsx and find this line inside fetchServices():
+
+      ```
+      const response = await fetch("/services");
+      ```
+
+      (If yours instead reads `fetch("http://localhost:3000/services")`, that's fine too — you took the Lab 07 proxy troubleshooting step differently. Just note whichever version you actually have; you'll need to type it back exactly in step 5.)
+
+   2. Edit that one line so the request can't succeed. Change the URL to `"/nonexistent"` (or, for the absolute-URL version, to `"http://localhost:9999/services"`). Save the file.
+
+   3. Refresh http://localhost:3001 in your browser. You should now see:
+
+      ```
+      Error: Error message
+      [Retry] button
+      ```
+
+   4. Click **Retry**. It should still fail — you haven't fixed anything yet, so this just confirms the button re-runs the fetch instead of doing nothing.
+
+   5. Edit the line back to exactly what it was in step 1 (`"/services"` or `"http://localhost:3000/services"`). Save the file.
+
+   6. Click **Retry** again (no browser refresh needed). The error should clear and the service list should appear — confirming the dashboard recovers once the API is reachable again.
+
+0. **Improve the empty-state message.** ServiceList already shows a message when there are no services to render ("No services found") — that also came from Lab 07. We're just making it more actionable.
+
+   Paste this prompt:
+
+   ```
+   In src/components/ServiceList.tsx, find the empty-state check
+   (services.length === 0) and change the message from "No services found" to
+   "No services found. Create one to get started."
+
+   Don't change anything else in this file.
+   ```
+
+0. **Accept the empty-state message change.** Claude updates the message text in ServiceList.
+
+   Accept the changes.
+
+0. **Test the empty state.** Delete every service via the API and refresh the browser. You should see the empty-state message.
+
+   There's no delete button in the UI yet (that's not built until a later lab), so clear the data from the command line instead. This deletes ids 1 through 30, which safely no-ops on any id that doesn't exist — more than enough to cover the 8 seed services plus anything you created while testing earlier labs:
+
+   ```
+   student@bchd:~/myopsdeck$ for i in $(seq 1 30); do curl -s -X DELETE "http://localhost:3000/services/$i" -o /dev/null; done
+   ```
+
+   > This only touches localhost:3000 — the in-memory `services` array in your own backend, nothing on disk and nothing outside this app. There's no persistence layer to damage; it resets the moment you restart the dev server.
+
+   Refresh the browser and confirm you see "No services found. Create one to get started."
+
+   > Restarting the backend does the *opposite* of what you want here — it resets the in-memory array back to the 8 seed services, it doesn't clear it. Once you're done testing the empty state, restart it to get your seed data back:
+   >
+   > `student@bchd:~/myopsdeck$` `npm run dev`
+
+0. **Enhance the loading state with a polished spinner.** This is optional but recommended for a professional feel.
+
+   Paste this prompt:
+
+   ```
+   In src/components/StateIndicators.tsx (create this file if it doesn't exist), 
+   build a LoadingSpinner component that shows a nice loading message.
+
+   **Component:**
+   - Simple spinner (can be just an animated text like "Loading ..." or "●●●")
+   - Show message: "Loading services..."
+   - Return a simple <div> with the spinner and message
+
+   Export it as: export const LoadingSpinner = () => { ... }
+   ```
+
+0. **Update ServiceDashboard to use the LoadingSpinner component.** We replace plain text with the reusable component.
+
+   Paste this prompt:
+
+   ```
+   In src/components/ServiceDashboard.tsx, import and use the LoadingSpinner component.
+
+   Replace:
+   {loading ? <p>Loading services...</p> : null}
+
+   With:
+   {loading ? <LoadingSpinner /> : null}
+
+   Add the import for LoadingSpinner from ./StateIndicators.js at the top of the
+   file. Don't change anything else — the loading state variable is already
+   named `loading`, not `isLoading`.
+   ```
+
+0. **Test the spinner in the browser.** On this machine, the fetch to localhost is fast enough that the spinner may only flash for a moment on refresh — easy to miss if you're not looking right when the page loads.
+
+   Refresh http://localhost:3001 and watch closely right as the page loads — you should see LoadingSpinner render briefly before the service list appears.
+
+0. **Close everything before moving on.** Each lab in this course starts by making sure the right things are running — closing them out cleanly here means you're not carrying stale terminals or sessions into Lab 09.
+
+   1. In your Claude Code terminal, exit the session:
+
+      `Prompt:` `/exit`
+
+   2. In the terminal running the frontend (npm run dev:frontend), stop it with Ctrl+C.
+
+   3. In the terminal running the backend (npm run dev), stop it with Ctrl+C.
+
+   4. Close the browser tab for http://localhost:3001.
+
+   You should be left with a single terminal, back at the myopsdeck prompt, with nothing running.
+
+## Conclusion
+
+You've transformed a basic dashboard into a professional-feeling application with proper feedback for all three states: loading, success, and error. Users now understand what's happening at every step, instead of staring at a blank page wondering if anything is working.
+
+In Lab 09, you'll learn to debug visual issues using Browser Developer Tools.
+
+## Challenges
+
+**Bronze:** Change the loading message to something more creative (e.g., "Fetching service status..." or "Gathering telemetry...").
+
+**Silver:** Add retry logic to the error state. When retry is clicked, clear the error and re-fetch. Test by breaking the API URL and verifying retry works.
+
+**Gold:** Add optimistic updates: when the user creates a new service, add it to the list immediately (before the API responds), then remove it if the API fails. Test by creating a service and observing the instant UI update.
+
+## Resources
+
+- [React Async Patterns](https://react.dev/learn/synchronizing-with-effects)
+- [Conditional Rendering in React](https://react.dev/learn/conditional-rendering)
+- [Error Handling Best Practices](https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary)
+- [Loading State UI Patterns](https://www.nngroup.com/articles/page-load-time-perception/)
+- OpsDeck API Spec: See `../reference/starter-repo-structure.md`

@@ -23,30 +23,49 @@ Before starting this lab, make sure you have:
 
 ## Procedure
 
-1. **Change to the project directory.** We're in the opsdeck folder. The routes from Lab 05 are complete and functional.
+1. **Change to the project directory.** We're in the myopsdeck folder. The routes from Lab 05 are complete and functional.
 
-    `student@bchd:~$` `cd opsdeck`
+    `student@bchd:~$` `cd myopsdeck`
 
 0. **Start Claude Code.** We ask it to generate a comprehensive test suite for all 4 endpoints. The detailed specification ensures complete coverage.
 
-    `student@bchd:~/opsdeck$` `claude`
+    `student@bchd:~/myopsdeck$` `claude`
+
+0. **Restart the dev server in a new terminal.** The tests hit the server over HTTP, so it needs to be running — and restarting it now resets the in-memory service data back to the 8 original seed entries before you generate a bigger test suite against it. If a server from Lab 05 is still running in another terminal, stop it (Ctrl+C) and start it fresh here.
+
+    `student@bchd:~/myopsdeck$` `npm run dev`
+
+   > Expected output:
+
+   ```
+   Server running on http://localhost:3000
+   ```
+
+   Leave this terminal open and the server running for the rest of the lab.
 
 0. **Paste a detailed test specification.** We specify coverage for happy paths, validation failures, error cases, and edge cases.
 
    Paste this prompt:
 
    ```
-   Generate a comprehensive test suite for src/routes/services.ts in src/__tests__/routes.test.ts.
+   src/__tests__/routes.test.ts already has a handful of smoke tests from Lab 05
+   (one happy path + one failure case per endpoint). Replace its contents with a
+   comprehensive test suite for src/routes/services.ts covering everything below.
    Use Jest and supertest for HTTP testing.
 
    **Test coverage required:**
 
    **GET /services:**
-   - Happy path: returns list of all 8 seed services
-   - Filter by search: returns only services matching name
-   - Filter by status: returns only services with that status
-   - Both filters: returns services matching both search and status
-   - Empty list (after deletion): returns empty array with total=0
+   - Happy path: returns an array of services, and total matches the array length
+   - Filter by search: create a service with a unique name (e.g. include a random
+     suffix), then confirm ?search=<that name> returns it and only entries whose
+     name matches
+   - Filter by status: create a service with status "down", then confirm
+     ?status=down includes it and every result in the response has status "down"
+   - Both filters combined: create a service with a unique name AND status
+     "degraded", then confirm filtering by both returns exactly that service
+   - Empty result: search for a name that can't exist (e.g. a random uuid) and
+     confirm an empty array with total=0
 
    **POST /services:**
    - Happy path: creates service with valid data, returns 201
@@ -59,28 +78,39 @@ Before starting this lab, make sure you have:
    - Response format: { service: {...} } (not bare Service object)
 
    **PATCH /services/:id:**
-   - Happy path: updates service, returns 200
-   - Service not found: returns 404
+   - Happy path: POST a new service, then PATCH it — confirm 200 and the updated field
+   - Service not found: PATCH an id that can't exist, confirm 404
    - Invalid status: returns 400
    - Invalid uptime: returns 400
-   - Partial update: only specified fields are updated
+   - Partial update: only specified fields are updated (POST a service, PATCH only
+     one field, confirm the others are unchanged)
    - Response format: { service: {...} }
 
    **DELETE /services/:id:**
-   - Happy path: deletes service, returns 200 with { message: "Deleted" }
-   - Service not found: returns 404
-   - Verify service is actually deleted (GET returns 404 after DELETE)
+   - Happy path: POST a new service, then DELETE it — confirm 200 with { message: "Deleted" }
+   - Service not found: DELETE an id that can't exist, confirm 404
+   - Verify service is actually deleted: DELETE the same id a second time and confirm 404
+
+   **Test isolation (important — the server keeps one shared in-memory array across
+   every test run, and there is no GET /services/:id endpoint yet, so tests can't
+   verify state through it):**
+   - Never assert against a fixed count (like "8 services") or a hardcoded seed id
+     — those pass once and then break on the next `npm test` run as the array changes
+   - Every test that needs an existing service should first POST its own fixture
+     and use the id/name from that response — don't rely on seed data or another
+     test's fixture
+   - For "not found" cases, use an id that could never be real, e.g. "does-not-exist"
 
    **Test setup:**
-   - Use supertest to make HTTP requests
-   - Test against localhost:3000 (server running during tests)
-   - Reset test data before each test (or use separate test data)
+   - Use supertest to make HTTP requests against http://localhost:3000 (don't
+     import the Express app or the seed data directly — the dev server runs in a
+     separate process, so importing src/db/seed.ts in the test file gives you a
+     different array than the one the server is actually using)
    - Use describe() for grouping, it() for individual tests
 
    **Import statements:**
    ```typescript
    import request from "supertest";
-   import { services } from "../db/seed";
    ```
 
    Generate a complete, runnable test file.
@@ -97,11 +127,13 @@ Before starting this lab, make sure you have:
 
    > Accept if complete. Refine if missing important cases.
 
-0. **Run the tests.** Some will pass (the code works), some will likely fail (edge cases not yet handled).
+0. **Run the tests.** Some may fail (edge cases the routes don't handle yet) — or, if your Lab 05 validation was already thorough, everything may pass immediately. Either outcome is fine; the point is finding out which.
 
-    `student@bchd:~/opsdeck$` `npm test`
+    `student@bchd:~/myopsdeck$` `npm test`
 
-   > Read the output carefully:
+   > If everything passes, skip ahead to "Verify the final state" below.
+
+   > If something fails, read the output carefully:
    > - Which tests pass?
    > - Which tests fail?
    > - What's the pattern (validation tests? status codes? response format?)
@@ -134,11 +166,11 @@ Before starting this lab, make sure you have:
 
 0. **Accept Claude's fix and re-run tests.** Claude identifies the validation bug and fixes it.
 
-    `student@bchd:~/opsdeck$` `npm test`
+    `student@bchd:~/myopsdeck$` `npm test`
 
    > Did the previous failure pass now? Did any new failures appear?
 
-0. **Iterate through all failing tests.** We continue with the same workflow: identify → diagnose → fix → verify.
+0. **Iterate through any remaining failing tests.** We continue with the same workflow: identify → diagnose → fix → verify.
 
    For each failing test:
    1. Read the exact error message
@@ -155,7 +187,7 @@ Before starting this lab, make sure you have:
 
    ```
    Tests: 20+ passed, 20+ total
-   Test Suites: 1 passed, 1 total
+   Test Suites: 2 passed, 2 total
    ```
 
 0. **END CHALLENGE: Add new test cases and fix code to match them.** You'll practice adding edge case tests.
@@ -187,4 +219,3 @@ In Lab 07, you'll move to the frontend and build React components that consume t
 - [Supertest for HTTP Testing](https://github.com/visionmedia/supertest)
 - [Jest API Assertions](https://jestjs.io/docs/en/expect)
 - OpsDeck API Spec: See `../reference/starter-repo-structure.md`
-- Reference Test Suite: See `../reference/reference-repo/src/__tests__/routes.test.ts`

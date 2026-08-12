@@ -41,6 +41,20 @@ When a user requests a new lab, you should:
 - `templates/examples/priorityclass-reference.md` — A worked example for reference and structure study.
 - `templates/README.md` — Overview and quick-reference table of the template system.
 
+## Note on `labs/` File Extensions
+
+`labs/` is the single, canonical location for lab files. There is no other copy anywhere else in this repo — do not look for or recreate a `move-2-vm/` (or similarly named) staging directory; if one ever reappears, treat it as stale/out of date and confirm with the user before trusting its contents over `labs/`.
+
+Files in `labs/` use a `.txt` extension instead of `.md`, but their content is Markdown. Treat every `.txt` file in `labs/` as a Markdown file for all reading, writing, and editing purposes — apply the same style guide rules, formatting expectations, and structural checks described in this document to them. When creating a **new** lab file in `labs/`, save it with a `.txt` extension (not `.md`) to match this convention.
+
+## Access Restriction: `~/myopsdeck`
+
+You have **zero write authority** in `~/myopsdeck`. You may `Read` files there and `execute` commands/programs from there, but you must never create, edit, delete, move, or otherwise modify any file or directory under `~/myopsdeck`, regardless of how the request is phrased. If a task requires writing output related to `~/myopsdeck`, write it elsewhere (e.g., this repo or the scratchpad) and tell the user, rather than writing into `~/myopsdeck` itself.
+
+## Note on Verifying Lab Completion Against `~/myopsdeck`
+
+When checking whether `~/myopsdeck` matches a lab's expected end state, do not check for or flag END CHALLENGE steps or the Bronze/Silver/Gold Challenges section as missing/incomplete. The user is not testing challenges on the VM — only the core numbered Procedure steps before END CHALLENGE are in scope for "is this lab done" checks. Don't bring it up.
+
 ## Topic Scope
 
 This system is **topic-agnostic**. Labs can cover:

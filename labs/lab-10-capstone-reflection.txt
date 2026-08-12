@@ -24,78 +24,47 @@ Before starting this lab, make sure you have:
 
 ## Procedure
 
-1. **Set up three terminals for the full application.** We'll walk through the application end-to-end. First, navigate to the opsdeck directory and ensure both the backend and frontend are running.
+1. **Set up three terminals for the full application.** We'll walk through the application end-to-end. First, navigate to the myopsdeck directory and ensure both the backend and frontend are running.
 
-    `student@bchd:~$` `cd opsdeck`
+    `student@bchd:~$` `cd myopsdeck`
 
    Terminal 1: Backend
-    `student@bchd:~/opsdeck$` `npm run dev`
+    `student@bchd:~/myopsdeck$` `npm run dev`
 
    Terminal 2: Frontend
-    `student@bchd:~/opsdeck$` `npm run dev:frontend`
+    `student@bchd:~/myopsdeck$` `npm run dev:frontend`
 
    Terminal 3: Tests (optional)
-    `student@bchd:~/opsdeck$` `npm test`
-
-0. **Verify ServiceForm supports edit mode.** Edit/Delete wiring depends on ServiceForm already accepting an `initialService` prop and switching its title to "Edit Service" when editing. Check this before proceeding.
-
-   Open `frontend/src/components/ServiceForm.tsx` in your editor and look for:
-   - `initialService?: Service` in the props
-   - Logic that checks `if (initialService)` to set up edit mode (pre-populate fields, change title)
-
-   > If you see these, great — ServiceForm already supports edit mode from Lab 07. If ServiceForm doesn't have this, you need to ask Claude to add it before attempting the Edit/Delete wiring below. The wiring prompt assumes it exists.
-
-0. **Add Edit and Delete actions if you haven't already.** Lab 07 explicitly deferred these ("No action buttons yet — we'll add those in a challenge") and no lab since has come back to build them. Before the walkthrough below can exercise the full CRUD flow, wire them in now if `ServiceCard.tsx` doesn't already have Edit/Delete buttons:
-
-   ```
-   The dashboard is missing Edit and Delete actions on each service — ServiceForm already
-   supports edit mode via its initialService prop, but nothing in the UI triggers it, and
-   there's no delete button anywhere.
-
-   1. Add "Edit" and "Delete" buttons to ServiceCard.tsx. Add props
-      onEdit: (service: Service) => void and onDelete: (service: Service) => void,
-      called with the card's own service when clicked.
-   2. Update ServiceList.tsx to accept and forward onEdit/onDelete props to each ServiceCard.
-   3. Update ServiceDashboard.tsx to:
-      - Track which service (if any) is being edited, so ServiceForm can be opened in edit
-        mode with initialService set, and its title becomes "Edit Service"
-      - On edit submit, PATCH http://localhost:3000/services/:id with the changed fields
-        instead of POST, then refetch and close the form
-      - On delete, call DELETE http://localhost:3000/services/:id, then refetch (add a
-        simple confirm() before deleting)
-      - Pass onEdit and onDelete down through ServiceList
-   4. In ServiceForm.tsx, make sure the uptime <input type="number"> has step="any" — uptime
-      values from the seed data include decimals (e.g. 99.99), and the browser's default
-      number-input step (1) silently rejects decimal values and blocks form submission with
-      no console error. This is easy to miss since nothing visibly fails except the form
-      just not closing.
-
-   Keep this scoped to wiring in edit/delete — don't change the visual design beyond what's
-   needed.
-   ```
-
-   > Review the diff, then test it: click Edit on a service, change something, submit — the form should close and the change should appear in the list. Click Delete on a service — after confirming, it should disappear. If a submit silently does nothing (form stays open, no request in the Network tab), check the uptime field's `step` attribute first — that's the most likely cause.
+    `student@bchd:~/myopsdeck$` `npm test`
 
 0. **Open the frontend and test the full data flow.** We make test requests to see the end-to-end flow.
 
-   Open your frontend dev server's URL (check the terminal — typically http://localhost:5173, but may differ if that port was busy).
+   Open http://localhost:3001 in your browser.
 
    Perform these actions and observe the flow:
-   - **Observe the initial load:** The dashboard fetches the service list and displays 8 seed services
+   - **Observe the initial load:** The dashboard fetches and displays the service list. Don't expect exactly 8 — the count reflects everything you've created and deleted testing across every lab since Lab 04, not just the original seed data.
    - **Search/filter:** Use the SearchBar to filter services by name or status
-   - **Create a service:** Use the form to add a new service
-   - **Edit a service:** Update an existing service's name or status
-   - **Delete a service:** Remove a service
-   - **Observe the updated list:** After each action, the list updates
+   - **Create a service:** Use the form to add a new service — this is the one write action actually wired into the UI
+
+   Editing and deleting a service only exist at the API level (you exercised both with curl in Labs 05/06/08, and PATCH/DELETE are fully tested in routes.test.ts) — no edit or delete button was ever built into ServiceCard or ServiceList. So instead:
+
+   - **Edit a service via curl:** `curl -X PATCH http://localhost:3000/services/<id> -H "Content-Type: application/json" -d '{"status":"down"}'`, then refresh the dashboard and confirm the change shows up
+   - **Delete a service via curl:** `curl -X DELETE http://localhost:3000/services/<id>`, then refresh the dashboard and confirm it's gone
+   - **Observe the updated list:** After each action, refreshing shows the current state
 
 0. **Trace the data flow from API to frontend.** We understand how data moves end-to-end to help explain what you built.
 
-   For each action above, trace the data flow:
+   For search, create, and the initial load, trace the full path:
    - **User action:** What did you click or type?
    - **Frontend code:** Which component handled it?
-   - **Backend request:** Which endpoint was called (GET, POST, PATCH, DELETE)?
+   - **Backend request:** Which endpoint was called (GET, POST)?
    - **Database change:** How did the in-memory data change?
    - **Frontend update:** How did the component re-render?
+
+   For edit and delete, trace only as far as the UI actually goes:
+   - **Backend request:** Which endpoint handled it (PATCH, DELETE)?
+   - **Database change:** How did the in-memory data change?
+   - **Frontend update:** None automatically — you had to refresh to see it, because nothing in ServiceDashboard calls these endpoints. Worth reflecting on: what would it take to wire these into the UI the same way create is wired?
 
 0. **Review the backend code and architecture.** We understand the structure by reading src/server.ts and src/routes/services.ts.
 
@@ -105,7 +74,7 @@ Before starting this lab, make sure you have:
    - How is validation handled? (Inline in each route, or separate middleware?)
    - How are errors handled? (ErrorHandler middleware at the end)
 
-0. **Review the frontend component structure.** We understand the implementation by reading frontend/src/components/ServiceDashboard.tsx.
+0. **Review the frontend component structure.** We understand the implementation by reading src/components/ServiceDashboard.tsx.
 
    Read through the code. Answer these questions:
    - How does the component fetch data? (useEffect with fetch)
@@ -116,7 +85,7 @@ Before starting this lab, make sure you have:
 0. **Review the test suite.** We understand what was verified by reading src/__tests__/routes.test.ts.
 
    Count the tests:
-   - How many total tests? (Should be 15-20+)
+   - How many total tests? (Should be around 22-23 across routes.test.ts and health.test.ts)
    - How many test happy paths? (successful requests)
    - How many test validation failures?
    - How many test error cases (404, 400)?
@@ -127,7 +96,7 @@ Before starting this lab, make sure you have:
    **The Workflow:** Plan → Generate → Review → Test → Iterate
 
    Answer these reflection questions:
-   1. **Did the plan step help?** In Labs 2, 4, 7, did you use Plan Mode? Did reviewing the plan before accepting changes prevent mistakes?
+   1. **Did the plan step help?** In Labs 2 and 4, did you use Plan Mode? Did reviewing the plan before accepting changes prevent mistakes?
    2. **Was the review step valuable?** How many times did you reject or refine Claude's output? What made you reject it?
    3. **Did testing catch bugs?** In Labs 5-6, how many bugs did the test suite find? Would you have shipped broken code without tests?
    4. **How much time did iteration save?** When you asked Claude to refine a request, how much faster was it compared to starting from scratch?
@@ -139,7 +108,7 @@ Before starting this lab, make sure you have:
    Reflect on these moments:
    - **Lab 2:** Did Claude's logging middleware match your exact format, or did you have to refine it?
    - **Lab 4:** Did the server start on the first try, or did you diagnose and fix errors?
-   - **Lab 5:** How many test failures did you have to fix?
+   - **Lab 5:** Did your generated tests fail on the first run, or pass immediately? Either is a legitimate outcome — a tight spec often gets it right the first time.
    - **Lab 7:** Did the components bind to API data correctly, or did you have to adjust field names?
    - **Lab 9:** Did you find visual bugs that Claude's output had?
 
@@ -240,8 +209,8 @@ The key insight: **AI is a tool for drafting, not for shipping.** Review every c
 **What You Built:**
 - OpsDeck: A full-stack operations dashboard
 - Backend: Express.js API with 4 endpoints (GET, POST, PATCH, DELETE /services)
-- Frontend: React dashboard with search, filtering, create/edit/delete, loading/error/empty states
-- Testing: Comprehensive test suite (Node's built-in test runner) covering happy paths, validation failures, and error cases
+- Frontend: React dashboard with search, filtering, create, loading/error/empty states (edit and delete exist at the API level, tested, but aren't wired into the UI)
+- Testing: Comprehensive Jest test suite covering happy paths, validation failures, and error cases
 
 **What You Learned:**
 1. **Plan Mode:** Review approaches before changes
@@ -256,10 +225,10 @@ The key insight: **AI is a tool for drafting, not for shipping.** Review every c
 **Time Breakdown (Estimated):**
 - Lab 1: Installation & setup (30 min)
 - Lab 2-3: Workflow & context (45 min)
-- Lab 4-6: Backend (90 min)
-- Lab 7-9: Frontend (90 min)
+- Lab 4-6: Backend, including project + test toolchain scaffolding (120 min)
+- Lab 7-9: Frontend, including the Vite scaffold (120 min)
 - Lab 10: Reflection (30 min)
-- **Total: 6 hours**
+- **Total: ~5h45m**
 
 **Success Criteria:**
 ✅ Backend API with 4 working endpoints

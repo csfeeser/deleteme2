@@ -19,18 +19,20 @@ After this lab, you will be able to:
 
 Before starting this lab, make sure you have:
 - Labs 01-04 (Express server scaffolded and running)
+- `src/types/index.ts` and `src/db/seed.ts` created (Lab 04)
+- The Jest test toolchain installed and verified (Lab 04's sanity test step)
 - Understanding of REST API methods (GET, POST, PATCH, DELETE)
 - Basic Jest test output reading
 
 ## Procedure
 
-1. **Change to the project directory.** We're in the opsdeck folder. The server from Lab 04 is running or at least set up.
+1. **Change to the project directory.** We're in the myopsdeck folder. The server from Lab 04 is running or at least set up.
 
-    `student@bchd:~$` `cd opsdeck`
+    `student@bchd:~$` `cd myopsdeck`
 
 0. **Start Claude Code.** We ask it to build all 4 endpoints for the /services resource. This detailed prompt ensures consistent, complete output.
 
-    `student@bchd:~/opsdeck$` `claude`
+    `student@bchd:~/myopsdeck$` `claude`
 
 0. **Paste a detailed routes prompt.** We specify every endpoint, its behavior, validation rules, and response format. This removes ambiguity.
 
@@ -68,9 +70,9 @@ Before starting this lab, make sure you have:
 
    **Error responses:** All endpoints return { error: string, status: <number> } on validation failure.
 
-   **Database:** Import { services } from "../db/seed.js" (the in-memory array is pre-loaded).
+   **Database:** Import { services } from "../db/seed.js" (the in-memory array you created in Lab 04, pre-loaded with 8 services).
 
-   **Type definitions:** Import { Service } from "../types/index.js" (the interface is pre-defined).
+   **Type definitions:** Import { Service } from "../types/index.js" (the interface you defined in Lab 04).
 
    **Code style:**
    - Use ES6 modules (import/export)
@@ -90,23 +92,77 @@ Before starting this lab, make sure you have:
 
    > Accept if it looks correct. Reject and refine if something is missing or wrong.
 
-0. **Run the test suite.** We see which tests pass and which fail. Test output tells us exactly what needs to be fixed.
+0. **Start the dev server in a new terminal.** The tests you're about to generate hit the server over HTTP with supertest, so it needs to actually be running. You likely stopped it earlier in this lab (or it was never restarted after Lab 04) — open a second terminal for it now and leave your Claude Code session running in the first.
+
+    `student@bchd:~/myopsdeck$` `npm run dev`
+
+   > Expected output:
+
+   ```
+   Server running on http://localhost:3000
+   ```
+
+   Leave this terminal open and the server running for the rest of the lab.
+
+0. **Generate a starter test file for the 4 endpoints.** The Jest toolchain from Lab 04 is wired up, but there's nothing to run yet — you write the tests here, against the routes you just built. (Lab 06 expands this into full coverage; for now, one happy path and one failure case per endpoint is enough.)
+
+   Back in your Claude Code session, paste this prompt:
+
+   ```
+   Generate a test file at src/__tests__/routes.test.ts covering the 4 endpoints
+   we just built in src/routes/services.ts. Use Jest and supertest, testing
+   against the running server at http://localhost:3000.
+
+   **Cases to cover (one happy path + one failure case per endpoint — we'll expand
+   this into full coverage in Lab 06):**
+   - GET /services: returns an array of services, and total matches the array length
+     (don't assert an exact count — the array grows as other tests create services)
+   - POST /services: creates a service with valid data (201); rejects a request
+     missing "name" (400)
+   - PATCH /services/:id: updates an existing service (200); returns 404 for an
+     unknown id
+   - DELETE /services/:id: deletes a service (200); returns 404 for an unknown id
+
+   **Test isolation (important — the server keeps one shared in-memory array across
+   every test run, including runs from earlier in this lab):**
+   - Never assert against a fixed count or a hardcoded seed id — those will pass
+     once and then break on the next `npm test` run as the array changes.
+   - Each test that needs an existing service (PATCH happy path, DELETE happy path)
+     should first POST its own service and use the id from that response. Don't
+     reuse an id across tests.
+   - For the 404 cases, use an id that could never be real, e.g. "does-not-exist".
+
+   **Setup:**
+   import request from "supertest";
+   Test against "http://localhost:3000" (don't import the Express app directly)
+
+   Generate a complete, runnable test file.
+   ```
+
+   > Review the diff. It should create `src/__tests__/routes.test.ts` alongside the `health.test.ts` sanity test from Lab 04 — it shouldn't touch `health.test.ts`. Confirm no test hardcodes a seed id or an exact service count.
+
+0. **Run the test suite.** We see which tests pass and which fail. Test output tells us exactly what needs to be fixed — if anything does.
 
    In a terminal (server still running in another terminal):
 
-    `student@bchd:~/opsdeck$` `npm test`
+    `student@bchd:~/myopsdeck$` `npm test`
 
-   > You'll see output like:
+   > A detailed, well-specified prompt like the one you just used can produce correct validation logic on the first try — if that happens, you'll see every test pass immediately. That's not luck, it's the payoff of writing a tight spec, and if it happens, skip ahead to "Document the final state" below.
+
+   > If Claude's implementation missed something, you'll instead see output like:
 
    ```
-   PASS  src/__tests__/routes.test.ts
+   PASS  src/__tests__/health.test.ts
+   FAIL  src/__tests__/routes.test.ts
      Services API
        ✓ GET /services returns list of services (15ms)
        ✗ POST /services creates a new service
-       ✗ POST /services rejects invalid data
+       ✗ POST /services rejects missing name
        ✗ PATCH /services/:id updates a service
        ...
    ```
+
+   > If you have failures, continue with the steps below.
 
 0. **Read the first failing test carefully.** The error message tells us exactly what went wrong (expected vs. actual).
 
@@ -145,11 +201,11 @@ Before starting this lab, make sure you have:
 
    Accept the fix, then:
 
-    `student@bchd:~/opsdeck$` `npm test`
+    `student@bchd:~/myopsdeck$` `npm test`
 
    > Did the previous failure pass now? Did any new failures appear (regression)?
 
-0. **Iterate through all failing tests.** We continue with the test → diagnose → fix → re-test workflow until all tests pass.
+0. **Iterate through any remaining failing tests.** We continue with the test → diagnose → fix → re-test workflow until all tests pass.
 
    Repeat steps 6-8 for each failing test:
    1. Run `npm test` and identify the first failing test
@@ -164,21 +220,19 @@ Before starting this lab, make sure you have:
    Final test output should show:
 
    ```
+   PASS  src/__tests__/health.test.ts
    PASS  src/__tests__/routes.test.ts
      Services API
        ✓ GET /services returns list of services
-       ✓ GET /services filters by name
-       ✓ GET /services filters by status
        ✓ POST /services creates a new service
-       ✓ POST /services rejects invalid name
-       ✓ POST /services rejects invalid status
-       ✓ POST /services rejects invalid uptime
+       ✓ POST /services rejects missing name
        ✓ PATCH /services/:id updates a service
        ✓ PATCH /services/:id returns 404 for missing service
        ✓ DELETE /services/:id deletes a service
        ✓ DELETE /services/:id returns 404 for missing service
 
-   Tests: 11 passed, 11 total
+   Test Suites: 2 passed, 2 total
+   Tests: 8 passed, 8 total
    ```
 
 0. **END CHALLENGE: Build a new endpoint from scratch.** You'll practice building a GET /services/:id endpoint.

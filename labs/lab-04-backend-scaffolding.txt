@@ -10,25 +10,27 @@ After this lab, you will be able to:
 
 - Ask Claude to propose an architecture before generating code
 - Use Plan Mode to review and approve complex approaches
+- Create the shared Service type and seed data your backend runs on
 - Scaffold an Express server entry point with middleware and routing
 - Diagnose and fix common startup errors (missing files, port conflicts, TypeScript errors)
+- Install and verify a Jest test toolchain so Lab 05 can run tests immediately
 - Understand that failing to start is not the end; it's a debugging opportunity
 
 ## Prerequisites
 
 Before starting this lab, make sure you have:
 - Labs 01-03 (Claude Code workflow and project context understood)
-- The opsdeck repo with CLAUDE.md from Lab 03
+- The myopsdeck repo with CLAUDE.md from Lab 03
 
 ## Procedure
 
-1. **Change to the project directory.** We'll start from the opsdeck folder where Claude Code will create src/server.ts.
+1. **Change to the project directory.** We'll start from the myopsdeck folder where Claude Code will create src/server.ts.
 
-    `student@bchd:~$` `cd opsdeck`
+    `student@bchd:~$` `cd myopsdeck`
 
 0. **Start a Claude Code session.** We ask Claude to propose an architecture before we write any code, which prevents big mistakes later.
 
-    `student@bchd:~/opsdeck$` `claude`
+    `student@bchd:~/myopsdeck$` `claude`
 
 0. **Paste the architecture proposal prompt.** We get Claude's approach in Plan Mode, which lets us review and approve (or refine) before any files are modified.
 
@@ -74,6 +76,41 @@ Before starting this lab, make sure you have:
 
    Type to accept the plan or refine if needed.
 
+0. **Create the shared types and seed data.** The server entry point (next step) and every lab after this one assume a `Service` type and some starter data exist. Nothing has created them yet, so we build them now, before anything tries to import them.
+
+   Paste this prompt:
+
+   ```
+   Based on the architecture we approved, create two files:
+
+   1. src/types/index.ts — define and export a Service interface:
+      interface Service {
+        id: string;
+        name: string;
+        status: "healthy" | "degraded" | "down";
+        uptime: number;        // percentage, 0-100
+        lastCheck: Date;
+        description?: string;
+      }
+
+   2. src/db/seed.ts — export a mutable array called `services: Service[]`,
+      pre-loaded with 8 seed services: 4 with status "healthy", 2 "degraded",
+      2 "down". Give each a unique id, a realistic name (e.g. "auth-api",
+      "billing-worker"), an uptime number consistent with its status, and a
+      lastCheck of `new Date()`. Import the Service type from "../types/index.js".
+
+   **Constraints:**
+   - Don't create any other files
+   - Don't modify src/middleware/errorHandler.ts
+   - Use ES6 modules (import/export) and strict TypeScript
+   ```
+
+0. **Review the generated files and confirm they compile.** We check both files exist with the right shape before building anything on top of them.
+
+    `student@bchd:~/myopsdeck$` `npx tsc --noEmit`
+
+   > No output means it compiled cleanly. Confirm `src/types/index.ts` exports `Service` and `src/db/seed.ts` exports a `services` array with 8 entries.
+
 0. **Scaffold the server entry point.** We ask Claude to build it based on the approved architecture. The detailed prompt ensures consistent, predictable output.
 
    Paste this scaffolding prompt:
@@ -102,6 +139,8 @@ Before starting this lab, make sure you have:
    - Use ES6 modules (import/export)
    - Use strict TypeScript (as configured in tsconfig.json)
    - Keep the entry point focused: just middleware setup, route registration, and startup
+   - Import the services router as a named export: `import { servicesRouter } from "./routes/services.js";`
+     (src/routes/services.ts will export it as `export const servicesRouter = Router();` — not a default export)
 
    **Constraints:**
    - Don't modify any other files
@@ -124,7 +163,7 @@ Before starting this lab, make sure you have:
 
 0. **Verify the file was created and run the server.** We check if it starts successfully.
 
-    `student@bchd:~/opsdeck$` `npm run dev`
+    `student@bchd:~/myopsdeck$` `npm run dev`
 
    > If successful, you'll see:
 
@@ -138,7 +177,7 @@ Before starting this lab, make sure you have:
 
    In a new terminal:
 
-    `student@bchd:~/opsdeck$` `curl http://localhost:3000/health`
+    `student@bchd:~/myopsdeck$` `curl http://localhost:3000/health`
 
    > Expected response:
 
@@ -154,8 +193,10 @@ Before starting this lab, make sure you have:
    
    > Ask Claude:
    ```
-   The server can't start because src/routes/services.ts doesn't exist yet. 
-   Create a placeholder routes file that just exports an empty router so the server can start:
+   The server can't start because src/routes/services.ts doesn't exist yet.
+   Create a placeholder routes file that just exports an empty router so the server can start.
+   Use a named export (not a default export), since src/server.ts imports it as
+   { servicesRouter }:
 
      import { Router } from "express";
      export const servicesRouter = Router();
@@ -176,7 +217,7 @@ Before starting this lab, make sure you have:
    **Error: "Port 3000 is already in use"**
    
    > Either kill the existing process or run on a different port:
-    `student@bchd:~/opsdeck$` `PORT=3001 npm run dev`
+    `student@bchd:~/myopsdeck$` `PORT=3001 npm run dev`
 
    **Error: "Cannot read property 'listen' of undefined"**
    
@@ -191,6 +232,63 @@ Before starting this lab, make sure you have:
 0. **Keep the server running.** We'll proceed to the next lab with the placeholder routes file. This lets the server start while we build the full routes in Lab 05.
 
    Keep the server running. In the next lab, you'll build the full routes file.
+
+0. **Install and wire the test toolchain.** Lab 05 will ask you to run tests against the routes you build. We set up the tooling now so that step just works when you get there, instead of stopping the lab to configure Jest mid-flow.
+
+   Paste this prompt (in a new terminal, or after stopping the dev server — you can restart it with `npm run dev` afterward):
+
+   ```
+   Install and configure Jest so it works with this project's ESM + TypeScript setup.
+
+   **Install:**
+   npm install --save-dev jest babel-jest @babel/core @babel/preset-env @babel/preset-typescript @types/jest supertest @types/supertest
+
+   Note: don't use ts-jest — it depends on the TypeScript compiler API, which
+   TypeScript 7 removed. Use babel-jest instead; it strips TypeScript types via
+   Babel and never touches the TypeScript compiler, so it isn't affected.
+
+   **Configure:**
+   - Create babel.config.cjs with presets @babel/preset-env (targets: { node: "current" })
+     and @babel/preset-typescript
+   - Create a Jest config with:
+     - testEnvironment: "node"
+     - transform: { "^.+\\.ts$": "babel-jest" }
+     - a moduleNameMapper that strips ".js" from relative imports, so ESM-style
+       imports like "../db/seed.js" resolve to the .ts source during tests
+   - Update package.json's "test" script to: "jest" (babel-jest transpiles to
+     CommonJS for Jest, so no NODE_OPTIONS flag is needed)
+   - In tsconfig.json, change "types": [] to "types": ["jest"] — without this,
+     `tsc` doesn't know about Jest's global describe/it/expect, and any full-project
+     type-check (not `npm test` itself, which doesn't type-check) will fail with
+     "Cannot find name 'expect'" once test files exist
+
+   **Constraints:**
+   - Don't write any test files yet — just install and configure the toolchain
+   - Don't modify src/server.ts, src/routes/services.ts, or any other source file
+   ```
+
+0. **Verify the toolchain with a throwaway sanity test.** We prove Jest can actually run before trusting it in Lab 05.
+
+   Ask Claude to create one temporary test file:
+
+   ```
+   Create src/__tests__/health.test.ts with a single test using supertest that
+   sends a GET request to http://localhost:3000/health and asserts the response
+   is status 200 with body { "status": "ok" }.
+   ```
+
+   Make sure the dev server is running in one terminal, then in another:
+
+    `student@bchd:~/myopsdeck$` `npm test`
+
+   > Expected output:
+
+   ```
+   PASS  src/__tests__/health.test.ts
+   Tests: 1 passed, 1 total
+   ```
+
+   > If it fails, the toolchain isn't wired correctly — paste the exact error into Claude and ask for a targeted fix before moving on. Leave `health.test.ts` in place; Lab 05 adds `routes.test.ts` alongside it.
 
 0. **END CHALLENGE: Enhance the server entry point.** You'll practice refining it for a real-world use case.
 
@@ -212,11 +310,13 @@ Before starting this lab, make sure you have:
 You've executed the complete backend scaffolding process:
 
 1. **Proposed architecture** in Plan Mode (reviewed before any changes)
-2. **Scaffolded the server** entry point with proper middleware setup
-3. **Diagnosed and fixed** startup errors (if any occurred)
-4. **Tested the server** with a health endpoint
+2. **Created the shared types and seed data** (`src/types/index.ts`, `src/db/seed.ts`)
+3. **Scaffolded the server** entry point with proper middleware setup
+4. **Diagnosed and fixed** startup errors (if any occurred)
+5. **Tested the server** with a health endpoint
+6. **Installed and verified the Jest test toolchain**
 
-The server is now running and ready for routes. In Lab 05, you'll build the 4 API endpoints (GET, POST, PATCH, DELETE /services) using the same detailed prompt approach.
+The server is now running and ready for routes. In Lab 05, you'll build the 4 API endpoints (GET, POST, PATCH, DELETE /services) using the same detailed prompt approach, and write your first real tests against them.
 
 ## Challenges
 

@@ -23,9 +23,33 @@ Before starting this lab, make sure you have:
 
 ## Procedure
 
-1. **Change to the project directory.** We're in the opsdeck folder. Frontend is running at http://localhost:3001.
+1. **Change to the project directory.** We're in the myopsdeck folder. Nothing is running yet if you closed everything out at the end of Lab 08 — start the backend and frontend before continuing.
 
-    `student@bchd:~$` `cd opsdeck`
+    `student@bchd:~$` `cd myopsdeck`
+
+0. **Start the backend in a new terminal.**
+
+    `student@bchd:~/myopsdeck$` `npm run dev`
+
+   > Expected output:
+
+   ```
+   Server running on http://localhost:3000
+   ```
+
+   Leave this terminal open for the rest of the lab.
+
+0. **Start the frontend in another new terminal.**
+
+    `student@bchd:~/myopsdeck$` `npm run dev:frontend`
+
+   > Expected output includes a line like:
+
+   ```
+   ➜  Local:   http://localhost:3001/
+   ```
+
+   Leave this terminal open too.
 
 0. **Open the browser and frontend dashboard.** We'll intentionally create a visual bug to practice debugging.
 
@@ -33,21 +57,21 @@ Before starting this lab, make sure you have:
 
 0. **Intentionally introduce a visual bug.** We'll create something to debug. Open the ServiceCard.tsx component in your editor.
 
-    `student@bchd:~/opsdeck$` `code src/components/ServiceCard.tsx`
+    `student@bchd:~/myopsdeck$` `code src/components/ServiceCard.tsx`
 
-   Introduce a subtle bug: change the padding to something extreme, or hide a text element. For example, change:
-
-   ```
-   return <div className="card" style={{ padding: "10px" }}>
-   ```
-
-   To:
+   Introduce a subtle bug: change the padding to something extreme, and hide the text. Find the outer `<div>` in the component's return statement — it currently reads:
 
    ```
-   return <div className="card" style={{ padding: "100px 0", color: "white" }}>
+   <div style={{ border: "1px solid #ccc", borderRadius: "4px", padding: "1em", marginBottom: "0.5em" }}>
    ```
 
-   > Save the file. The browser should hot-reload and the cards now look broken (text color is white on white background, or padding is extreme).
+   Change it to:
+
+   ```
+   <div style={{ border: "1px solid #ccc", borderRadius: "4px", padding: "100px 0", marginBottom: "0.5em", color: "white" }}>
+   ```
+
+   > Save the file. The browser should hot-reload and the cards now look broken (white text is invisible against the page background, and the padding pushes everything apart).
 
 0. **Observe the bug in the browser.** The cards should look wrong now (text missing, spacing broken, etc.).
 
@@ -73,11 +97,10 @@ Before starting this lab, make sure you have:
 
 0. **Use the Network tab to check API requests.** Sometimes visual bugs are caused by failed API calls.
 
-   Click the Network tab. Reload the page. You should see:
-   - GET /health (to check server)
-   - GET /services (to fetch services list)
+   Click the Network tab. Reload the page. Among the asset requests (main.tsx, App.tsx, and various module chunks — normal Vite dev-server noise, ignore those), you should see:
+   - GET /services (to fetch the services list)
 
-   > Both should have status 200 (success). If either fails, the API is the problem.
+   > It should have status 200 (success). If it failed, the API is the problem — this is the same failure mode from the Lab 07 "Failed to fetch" troubleshooting step.
 
 0. **Document the bug with a screenshot.** We describe it precisely with evidence from DevTools.
 
@@ -88,7 +111,7 @@ Before starting this lab, make sure you have:
 
 0. **Start Claude Code.** We ask for a targeted visual fix using the evidence we gathered.
 
-    `student@bchd:~/opsdeck$` `claude`
+    `student@bchd:~/myopsdeck$` `claude`
 
 0. **Paste a bug report with exact details from DevTools.** We provide evidence so Claude can fix it precisely.
 
@@ -102,14 +125,14 @@ Before starting this lab, make sure you have:
    **Screenshot/evidence:** The cards appear blank where the service name should be.
 
    **DevTools findings:**
-   - Inspector shows: <div className="card" style={{ color: "white" }}>
+   - Inspector shows the card's outer div with style color: white
    - CSS rule: color: white (applied to the text)
-   - Expected: text should be black or dark color for contrast
+   - Expected: no explicit color — text should inherit the default (black)
 
-   **Fix:** In src/components/ServiceCard.tsx, remove or change the color: white style 
-   back to the default (black). The text should be visible again.
+   **Fix:** In src/components/ServiceCard.tsx, remove the color: white style from the
+   outer div. The text should be visible again.
 
-   Also fix the padding: 100px (too much), change it back to "10px".
+   Also fix the padding: it's currently "100px 0" (too much), change it back to "1em".
    ```
 
 0. **Accept Claude's proposed fix.** Claude reads the bug report and proposes a solution.
@@ -124,17 +147,15 @@ Before starting this lab, make sure you have:
 
    Right-click on the cards → Inspect. You should see:
    - color: removed (or changed to black/default)
-   - padding: 10px (or the original value)
+   - padding: 1em (the original value)
 
 0. **Practice the workflow again with a new bug.** We introduce another bug to reinforce the process.
 
-   Create a new bug by editing a component. For example, in ServiceForm.tsx, add:
+   Create a new bug by editing a component. For example, in ServiceForm.tsx, find the modal's inner div — it currently has `minWidth: "300px"` in its style. Change that value to `minWidth: "50px"`.
 
-   ```
-   style={{ maxWidth: "50px" }}  // Makes the form very narrow
-   ```
+   (A `maxWidth` addition won't work here — that div already sets `minWidth: "300px"`, and CSS resolves a min/max conflict in favor of min-width, so a smaller max-width would silently have no visible effect. Shrinking the existing min-width is what actually breaks the layout.)
 
-   > Refresh the browser. The form should be broken (buttons cut off, text wrapped badly).
+   > Refresh the browser. The form should be broken (buttons cut off, text wrapped badly, cramped into a much narrower box).
 
 0. **Debug the new bug using the same workflow.** We inspect, read styles, document, and ask Claude to fix.
 
